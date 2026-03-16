@@ -7,17 +7,37 @@ import { Receipt, Search, User, Stethoscope, Clock, ChevronRight, X } from "luci
 export default function SalesHistory() {
   const { data: sales, isLoading } = useListSales();
   const [selectedSaleId, setSelectedSaleId] = useState<number | null>(null);
+  const [patientSearch, setPatientSearch] = useState("");
 
   const { data: saleDetails, isLoading: detailsLoading } = useGetSale(
-    selectedSaleId ? { id: selectedSaleId } : { id: 0 },
+    selectedSaleId ?? 0,
     { query: { enabled: !!selectedSaleId } }
   );
+
+  const filteredSales = sales?.filter((s) => {
+    if (!patientSearch.trim()) return true;
+    const q = patientSearch.toLowerCase();
+    return (
+      (s.patientName?.toLowerCase().includes(q) ?? false) ||
+      (s.doctorName?.toLowerCase().includes(q) ?? false)
+    );
+  });
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 h-full flex flex-col">
       <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 shrink-0">
         <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Sales History</h1>
         <p className="text-slate-500 mt-1">Review past transactions and receipts.</p>
+        <div className="mt-4 relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search by patient or doctor..."
+            value={patientSearch}
+            onChange={(e) => setPatientSearch(e.target.value)}
+            className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+          />
+        </div>
       </div>
 
       <div className="flex-1 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
@@ -29,6 +49,12 @@ export default function SalesHistory() {
               <Receipt className="w-16 h-16 mx-auto mb-4 text-slate-300" />
               <h3 className="text-xl font-bold text-slate-900">No Sales Yet</h3>
               <p className="text-slate-500 mt-2">Transactions will appear here once processed through POS.</p>
+            </div>
+          ) : filteredSales?.length === 0 ? (
+            <div className="p-24 text-center">
+              <Search className="w-16 h-16 mx-auto mb-4 text-slate-300" />
+              <h3 className="text-xl font-bold text-slate-900">No Results</h3>
+              <p className="text-slate-500 mt-2">No sales found for "<span className="font-medium">{patientSearch}</span>".</p>
             </div>
           ) : (
             <table className="w-full text-left border-collapse relative">
@@ -43,7 +69,7 @@ export default function SalesHistory() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {sales?.map((sale) => (
+                {filteredSales?.map((sale) => (
                   <tr 
                     key={sale.id} 
                     onClick={() => setSelectedSaleId(sale.id)}
