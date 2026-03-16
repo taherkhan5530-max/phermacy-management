@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Pharmacy Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: products
+    description: Medicine inventory management
+  - name: sales
+    description: Point of sale and transaction management
 paths:
   /healthz:
     get:
@@ -24,6 +27,205 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List all products
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: Search by name or SKU
+        - in: query
+          name: lowStock
+          schema:
+            type: boolean
+          description: Filter for low stock items (< 10)
+      responses:
+        "200":
+          description: List of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a new product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductInput"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get a product by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Product found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateProduct
+      tags: [products]
+      summary: Update a product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductInput"
+      responses:
+        "200":
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete a product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Product deleted
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sales:
+    get:
+      operationId: listSales
+      tags: [sales]
+      summary: List all sales
+      responses:
+        "200":
+          description: List of sales
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sale"
+    post:
+      operationId: createSale
+      tags: [sales]
+      summary: Create a sale (checkout)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSaleInput"
+      responses:
+        "201":
+          description: Sale created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "400":
+          description: Validation error or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sales/{id}:
+    get:
+      operationId: getSale
+      tags: [sales]
+      summary: Get a sale by ID with items
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sale found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaleWithItems"
+        "404":
+          description: Sale not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [products]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +236,227 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        sku:
+          type: string
+        category:
+          type: string
+        batchNo:
+          type: string
+        manufacturer:
+          type: string
+        price:
+          type: number
+        stockLevel:
+          type: integer
+        expiryDate:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - sku
+        - category
+        - batchNo
+        - manufacturer
+        - price
+        - stockLevel
+        - expiryDate
+        - createdAt
+
+    CreateProductInput:
+      type: object
+      properties:
+        name:
+          type: string
+        sku:
+          type: string
+        category:
+          type: string
+        batchNo:
+          type: string
+        manufacturer:
+          type: string
+        price:
+          type: number
+          minimum: 0
+        stockLevel:
+          type: integer
+          minimum: 0
+        expiryDate:
+          type: string
+      required:
+        - name
+        - sku
+        - category
+        - batchNo
+        - manufacturer
+        - price
+        - stockLevel
+        - expiryDate
+
+    UpdateProductInput:
+      type: object
+      properties:
+        name:
+          type: string
+        sku:
+          type: string
+        category:
+          type: string
+        batchNo:
+          type: string
+        manufacturer:
+          type: string
+        price:
+          type: number
+          minimum: 0
+        stockLevel:
+          type: integer
+          minimum: 0
+        expiryDate:
+          type: string
+
+    SaleItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        quantity:
+          type: integer
+        priceAtSale:
+          type: number
+        subtotal:
+          type: number
+      required:
+        - id
+        - productId
+        - productName
+        - quantity
+        - priceAtSale
+        - subtotal
+
+    Sale:
+      type: object
+      properties:
+        id:
+          type: integer
+        subtotal:
+          type: number
+        tax:
+          type: number
+        totalAmount:
+          type: number
+        patientName:
+          type: string
+          nullable: true
+        doctorName:
+          type: string
+          nullable: true
+        timestamp:
+          type: string
+      required:
+        - id
+        - subtotal
+        - tax
+        - totalAmount
+        - timestamp
+
+    SaleWithItems:
+      type: object
+      properties:
+        id:
+          type: integer
+        subtotal:
+          type: number
+        tax:
+          type: number
+        totalAmount:
+          type: number
+        patientName:
+          type: string
+          nullable: true
+        doctorName:
+          type: string
+          nullable: true
+        timestamp:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaleItem"
+      required:
+        - id
+        - subtotal
+        - tax
+        - totalAmount
+        - timestamp
+        - items
+
+    CartItem:
+      type: object
+      properties:
+        productId:
+          type: integer
+        quantity:
+          type: integer
+      required:
+        - productId
+        - quantity
+
+    CreateSaleInput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartItem"
+        patientName:
+          type: string
+          nullable: true
+        doctorName:
+          type: string
+          nullable: true
+      required:
+        - items
+
+    DashboardStats:
+      type: object
+      properties:
+        totalProducts:
+          type: integer
+        lowStockCount:
+          type: integer
+        totalSalesToday:
+          type: number
+        totalSalesCount:
+          type: integer
+        lowStockItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+      required:
+        - totalProducts
+        - lowStockCount
+        - totalSalesToday
+        - totalSalesCount
+        - lowStockItems
