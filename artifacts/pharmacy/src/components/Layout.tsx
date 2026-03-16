@@ -19,62 +19,69 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
 
   return (
-    <div className="min-h-screen bg-background flex flex-col md:flex-row">
+    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
       {/* Sidebar */}
-      <aside className="w-full md:w-72 bg-card border-b md:border-b-0 md:border-r border-border/50 flex-shrink-0 flex flex-col z-10 shadow-sm relative">
-        <div className="p-6 md:p-8 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
-            <ActivitySquare className="w-6 h-6" />
-          </div>
+      <aside className="w-72 bg-white border-r border-slate-200 flex flex-col shadow-sm z-10 hidden md:flex">
+        <div className="h-20 flex items-center px-8 border-b border-slate-100">
+          <ActivitySquare className="w-8 h-8 text-primary mr-3" />
           <div>
-            <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-blue-800 bg-clip-text text-transparent">
-              PharmaCore
-            </h1>
-            <p className="text-xs font-medium text-muted-foreground">Management System</p>
+            <h1 className="text-xl font-bold text-slate-900 leading-tight">PharmaCore</h1>
+            <p className="text-xs text-slate-500 font-medium">Management System</p>
           </div>
         </div>
 
-        <nav className="flex-1 px-4 md:px-6 pb-6 space-y-2 overflow-y-auto custom-scrollbar flex md:block overflow-x-auto">
+        <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = location === item.href;
             return (
-              <Link key={item.name} href={item.href} className="block flex-shrink-0 md:flex-shrink-auto">
-                <div
-                  className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group cursor-pointer",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
-                      : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
-                  )}
-                >
-                  <item.icon
-                    className={cn(
-                      "w-5 h-5 transition-transform duration-200",
-                      isActive ? "scale-110" : "group-hover:scale-110"
-                    )}
-                  />
-                  <span className="font-semibold whitespace-nowrap">{item.name}</span>
-                </div>
+              <Link 
+                key={item.name} 
+                href={item.href}
+                className={cn(
+                  "flex items-center px-4 py-3.5 rounded-xl transition-all duration-200 group font-medium",
+                  isActive 
+                    ? "bg-primary text-white shadow-md shadow-primary/20 translate-x-1" 
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 hover:translate-x-1"
+                )}
+              >
+                <item.icon className={cn("w-5 h-5 mr-3 transition-colors", isActive ? "text-white" : "text-slate-400 group-hover:text-primary")} />
+                {item.name}
               </Link>
             );
           })}
         </nav>
-        
-        <div className="hidden md:block p-6 mt-auto">
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-2xl border border-blue-100/50">
-            <p className="text-sm font-semibold text-blue-900">System Status</p>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="w-2 h-2 rounded-full bg-success animate-pulse"></span>
-              <span className="text-xs text-blue-700">All services operational</span>
+
+        <div className="p-6 border-t border-slate-100">
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <p className="text-sm font-semibold text-slate-900">System Status</p>
+            <div className="flex items-center mt-2 text-xs text-emerald-600 font-medium">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse" />
+              All services operational
             </div>
           </div>
         </div>
       </aside>
 
+      {/* Mobile nav (bottom) */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around p-3 z-50">
+        {navItems.map((item) => {
+          const isActive = location === item.href;
+          return (
+            <Link key={item.name} href={item.href} className="flex flex-col items-center">
+              <div className={cn("p-2 rounded-xl", isActive ? "bg-primary/10 text-primary" : "text-slate-500")}>
+                <item.icon className="w-6 h-6" />
+              </div>
+              <span className={cn("text-[10px] mt-1 font-medium", isActive ? "text-primary" : "text-slate-500")}>
+                {item.name}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto custom-scrollbar relative">
-        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-slate-100 to-transparent -z-10 pointer-events-none" />
-        <div className="p-4 md:p-8 lg:p-10 max-w-7xl mx-auto w-full">
+      <main className="flex-1 flex flex-col h-full overflow-hidden relative">
+        <div className="flex-1 overflow-auto p-4 md:p-8 pb-24 md:pb-8">
           {children}
         </div>
       </main>

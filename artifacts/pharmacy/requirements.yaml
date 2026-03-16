@@ -1,14 +1,12 @@
 packages:
-  "framer-motion": "For page transitions, micro-interactions, and premium UI feel"
-  "recharts": "For beautiful dashboard data visualization"
-  "date-fns": "For elegant date and time formatting across the app"
-  "react-hook-form": "For robust, performant form state management"
-  "@hookform/resolvers": "For seamless Zod schema validation in forms"
-  "zod": "For strict schema definitions in forms"
-  "clsx": "For conditional class name merging"
-  "tailwind-merge": "For resolving Tailwind class conflicts"
+  "framer-motion": "Animations for smooth page transitions"
+  "recharts": "Data visualization for dashboard charts"
+  "date-fns": "Date formatting for sales history and expiry dates"
+  "@hookform/resolvers": "Zod integration for forms"
+  "react-hook-form": "Form state management"
+  "zod": "Schema validation"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility function to efficiently merge Tailwind CSS classes"
 
 notes:
-  - Assumes standard export of React Query hooks from @workspace/api-client-react
-  - Utilizing full screen layouts with fixed sidebars for a desktop-class SaaS experience
-  - Using wouter for fast, minimal client-side routing
+  - App relies on API hooks from @workspace/api-client-react

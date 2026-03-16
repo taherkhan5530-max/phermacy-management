@@ -5,70 +5,85 @@ import { format } from "date-fns";
 import { Receipt, Search, User, Stethoscope, Clock, ChevronRight, X } from "lucide-react";
 
 export default function SalesHistory() {
-  const { data: sales = [], isLoading } = useListSales();
+  const { data: sales, isLoading } = useListSales();
   const [selectedSaleId, setSelectedSaleId] = useState<number | null>(null);
 
+  const { data: saleDetails, isLoading: detailsLoading } = useGetSale(
+    selectedSaleId ? { id: selectedSaleId } : { id: 0 },
+    { query: { enabled: !!selectedSaleId } }
+  );
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Sales History</h1>
-        <p className="text-muted-foreground mt-1">Review past transactions and prescription logs.</p>
+    <div className="max-w-7xl mx-auto space-y-6 h-full flex flex-col">
+      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 shrink-0">
+        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Sales History</h1>
+        <p className="text-slate-500 mt-1">Review past transactions and receipts.</p>
       </div>
 
-      <div className="bg-card rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div className="overflow-auto flex-1">
           {isLoading ? (
-            <div className="p-12 text-center text-slate-500 animate-pulse">Loading records...</div>
-          ) : sales.length === 0 ? (
-            <div className="p-12 text-center text-slate-500">
-              <Receipt className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-              <p className="text-lg font-medium text-slate-900">No sales yet</p>
+            <div className="p-12 text-center text-slate-500">Loading sales history...</div>
+          ) : sales?.length === 0 ? (
+            <div className="p-24 text-center">
+              <Receipt className="w-16 h-16 mx-auto mb-4 text-slate-300" />
+              <h3 className="text-xl font-bold text-slate-900">No Sales Yet</h3>
+              <p className="text-slate-500 mt-2">Transactions will appear here once processed through POS.</p>
             </div>
           ) : (
-            <table className="w-full text-sm text-left">
-              <thead className="text-xs text-slate-500 uppercase bg-slate-50/80 border-b border-slate-200">
-                <tr>
-                  <th className="px-6 py-4 font-semibold tracking-wider">Transaction ID</th>
-                  <th className="px-6 py-4 font-semibold tracking-wider">Date & Time</th>
-                  <th className="px-6 py-4 font-semibold tracking-wider">Patient / Doctor</th>
-                  <th className="px-6 py-4 font-semibold tracking-wider text-right">Total Amount</th>
-                  <th className="px-6 py-4 font-semibold tracking-wider text-center">Details</th>
+            <table className="w-full text-left border-collapse relative">
+              <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 shadow-sm">
+                <tr className="text-xs uppercase tracking-wider text-slate-500">
+                  <th className="p-5 font-semibold">Sale ID / Date</th>
+                  <th className="p-5 font-semibold">Patient & Doctor</th>
+                  <th className="p-5 font-semibold text-right">Subtotal</th>
+                  <th className="p-5 font-semibold text-right">Tax</th>
+                  <th className="p-5 font-semibold text-right">Total</th>
+                  <th className="p-5 font-semibold text-center w-16"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {sales.map((sale) => (
-                  <tr key={sale.id} className="hover:bg-slate-50 transition-colors group">
-                    <td className="px-6 py-4 font-mono font-medium text-slate-600">
-                      #{sale.id.toString().padStart(6, '0')}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-slate-900">
-                        <Clock className="w-4 h-4 text-slate-400" />
-                        {format(new Date(sale.timestamp), "MMM d, yyyy h:mm a")}
+                {sales?.map((sale) => (
+                  <tr 
+                    key={sale.id} 
+                    onClick={() => setSelectedSaleId(sale.id)}
+                    className="hover:bg-primary/5 cursor-pointer transition-colors group"
+                  >
+                    <td className="p-5">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                          <Receipt className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-900">#ORD-{sale.id.toString().padStart(4, '0')}</p>
+                          <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                            <Clock className="w-3 h-3" />
+                            {format(new Date(sale.timestamp), "MMM d, yyyy • h:mm a")}
+                          </p>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      {sale.patientName ? (
-                        <div className="flex items-center gap-1.5 font-medium text-slate-900">
-                          <User className="w-3.5 h-3.5 text-blue-500" /> {sale.patientName}
+                    <td className="p-5">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 text-sm">
+                          <User className="w-3.5 h-3.5 text-slate-400" />
+                          <span className={sale.patientName ? "text-slate-900 font-medium" : "text-slate-400 italic"}>
+                            {sale.patientName || "Walk-in Customer"}
+                          </span>
                         </div>
-                      ) : <span className="text-slate-400 italic">Walk-in</span>}
-                      {sale.doctorName && (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                          <Stethoscope className="w-3.5 h-3.5" /> Dr. {sale.doctorName}
-                        </div>
-                      )}
+                        {sale.doctorName && (
+                          <div className="flex items-center gap-2 text-sm">
+                            <Stethoscope className="w-3.5 h-3.5 text-slate-400" />
+                            <span className="text-slate-600">{sale.doctorName}</span>
+                          </div>
+                        )}
+                      </div>
                     </td>
-                    <td className="px-6 py-4 text-right font-bold text-slate-900">
-                      {formatCurrency(sale.totalAmount)}
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <button 
-                        onClick={() => setSelectedSaleId(sale.id)}
-                        className="inline-flex items-center justify-center p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
+                    <td className="p-5 text-right font-medium text-slate-600">{formatCurrency(sale.subtotal)}</td>
+                    <td className="p-5 text-right font-medium text-slate-500">{formatCurrency(sale.tax)}</td>
+                    <td className="p-5 text-right font-bold text-slate-900 text-lg">{formatCurrency(sale.totalAmount)}</td>
+                    <td className="p-5 text-center">
+                      <ChevronRight className="w-5 h-5 text-slate-300 mx-auto group-hover:text-primary transition-colors group-hover:translate-x-1" />
                     </td>
                   </tr>
                 ))}
@@ -78,83 +93,86 @@ export default function SalesHistory() {
         </div>
       </div>
 
+      {/* Sale Details Modal */}
       {selectedSaleId && (
-        <SaleDetailsModal saleId={selectedSaleId} onClose={() => setSelectedSaleId(null)} />
-      )}
-    </div>
-  );
-}
-
-function SaleDetailsModal({ saleId, onClose }: { saleId: number, onClose: () => void }) {
-  const { data: sale, isLoading } = useGetSale(saleId);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="px-6 py-4 border-b flex justify-between items-center bg-slate-900 text-white">
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-blue-400" />
-            Receipt #{saleId.toString().padStart(6, '0')}
-          </h2>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {isLoading || !sale ? (
-          <div className="p-12 text-center text-slate-500">Loading details...</div>
-        ) : (
-          <div className="overflow-y-auto custom-scrollbar flex-1">
-            <div className="p-6 bg-slate-50 border-b border-slate-200 text-sm">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-slate-500 mb-1">Date</p>
-                  <p className="font-semibold text-slate-900">{format(new Date(sale.timestamp), "MMMM d, yyyy")}</p>
-                  <p className="text-slate-600">{format(new Date(sale.timestamp), "h:mm a")}</p>
-                </div>
-                <div>
-                  <p className="text-slate-500 mb-1">Prescription Details</p>
-                  <p className="font-semibold text-slate-900">{sale.patientName ? `Patient: ${sale.patientName}` : "Walk-in Customer"}</p>
-                  {sale.doctorName && <p className="text-slate-600 mt-1">Prescriber: Dr. {sale.doctorName}</p>}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6">
-              <h3 className="font-bold text-slate-900 mb-4 border-b pb-2">Purchased Items</h3>
-              <div className="space-y-4">
-                {sale.items.map(item => (
-                  <div key={item.id} className="flex justify-between items-center">
-                    <div>
-                      <p className="font-semibold text-slate-900">{item.productName}</p>
-                      <p className="text-sm text-slate-500">{item.quantity} x {formatCurrency(item.priceAtSale)}</p>
-                    </div>
-                    <p className="font-bold text-slate-900">{formatCurrency(item.subtotal)}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl my-8 relative flex flex-col max-h-full animate-in fade-in zoom-in-95 duration-200">
+            {detailsLoading ? (
+              <div className="p-16 text-center text-slate-500">Loading receipt details...</div>
+            ) : saleDetails ? (
+              <>
+                <div className="p-6 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-900 text-white rounded-t-2xl">
+                  <div>
+                    <h2 className="text-2xl font-bold">Receipt #ORD-{saleDetails.id.toString().padStart(4, '0')}</h2>
+                    <p className="text-slate-400 text-sm mt-1">{format(new Date(saleDetails.timestamp), "MMMM d, yyyy • h:mm a")}</p>
                   </div>
-                ))}
-              </div>
+                  <button 
+                    onClick={() => setSelectedSaleId(null)}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+                  >
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                
+                <div className="p-6 overflow-y-auto bg-slate-50/50">
+                  <div className="grid grid-cols-2 gap-6 mb-8">
+                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-2">
+                        <User className="w-4 h-4" /> Patient Info
+                      </p>
+                      <p className="text-lg font-semibold text-slate-900">{saleDetails.patientName || "Walk-in Customer"}</p>
+                    </div>
+                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-2">
+                        <Stethoscope className="w-4 h-4" /> Prescribing Doctor
+                      </p>
+                      <p className="text-lg font-semibold text-slate-900">{saleDetails.doctorName || "N/A"}</p>
+                    </div>
+                  </div>
 
-              <div className="mt-8 pt-4 border-t border-slate-200 space-y-2">
-                <div className="flex justify-between text-slate-500">
-                  <span>Subtotal</span>
-                  <span>{formatCurrency(sale.subtotal)}</span>
+                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <table className="w-full text-left">
+                      <thead className="bg-slate-50 border-b border-slate-100">
+                        <tr className="text-xs uppercase tracking-wider text-slate-500">
+                          <th className="px-6 py-3 font-semibold">Medicine</th>
+                          <th className="px-6 py-3 font-semibold text-center">Qty</th>
+                          <th className="px-6 py-3 font-semibold text-right">Price</th>
+                          <th className="px-6 py-3 font-semibold text-right">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {saleDetails.items.map(item => (
+                          <tr key={item.id}>
+                            <td className="px-6 py-4 font-semibold text-slate-900">{item.productName}</td>
+                            <td className="px-6 py-4 text-center text-slate-600 font-medium">{item.quantity}</td>
+                            <td className="px-6 py-4 text-right text-slate-600">{formatCurrency(item.priceAtSale)}</td>
+                            <td className="px-6 py-4 text-right font-bold text-slate-900">{formatCurrency(item.subtotal)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    
+                    <div className="bg-slate-50 p-6 border-t border-slate-200 flex flex-col items-end gap-2 text-sm">
+                      <div className="flex justify-between w-48 text-slate-600">
+                        <span>Subtotal</span>
+                        <span className="font-semibold text-slate-900">{formatCurrency(saleDetails.subtotal)}</span>
+                      </div>
+                      <div className="flex justify-between w-48 text-slate-600">
+                        <span>Tax (5%)</span>
+                        <span className="font-semibold text-slate-900">{formatCurrency(saleDetails.tax)}</span>
+                      </div>
+                      <div className="flex justify-between w-48 pt-3 border-t border-slate-200 mt-1">
+                        <span className="font-bold text-slate-900 text-lg">Total</span>
+                        <span className="font-bold text-primary text-xl">{formatCurrency(saleDetails.totalAmount)}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Tax (5%)</span>
-                  <span>{formatCurrency(sale.tax)}</span>
-                </div>
-                <div className="flex justify-between items-center mt-4 pt-4 border-t border-slate-200">
-                  <span className="font-bold text-slate-900 text-lg">Total Paid</span>
-                  <span className="font-extrabold text-primary text-2xl">{formatCurrency(sale.totalAmount)}</span>
-                </div>
-              </div>
-            </div>
+              </>
+            ) : null}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
